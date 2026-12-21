@@ -20,6 +20,10 @@ const dmSans = DM_Sans({
 
 export const metadata = {
   metadataBase: new URL(siteConfig.url),
+  icons: {
+    icon: "/images/dk-logo.jpg",
+    apple: "/images/dk-logo.jpg",
+  },
   alternates: {
     canonical: "/",
   },
