@@ -28,11 +28,12 @@ export const metadata = {
     canonical: "/",
   },
   title: {
-    default: `${siteConfig.name} — Cyber Cafe & Digital Service Centre in Bahadurgarh`,
+    default: `Cyber Cafe in Bahadurgarh | ${siteConfig.name}`,
+    template: `%s | ${siteConfig.name}`,
     template: `%s — ${siteConfig.name}`,
   },
   description:
-    "DK Internet Point in Sainik Nagar, Bahadurgarh (Haryana 124507) — Your trusted cyber cafe and digital service centre for PAN card, Aadhaar assistance, government online forms, printing, lamination, train & flight tickets, money transfer, and laptop repair.",
+    "Looking for a cyber cafe in Bahadurgarh? DK Internet Point offers PAN services, online forms, printing, photocopy, ticket booking and digital services in Sainik Nagar.",
   keywords: [
     "DK Internet Point",
     "cyber cafe in Bahadurgarh",
@@ -68,11 +69,15 @@ export default function RootLayout({ children }) {
   const localBusinessSchema = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    "@id": `${siteConfig.url}/#localbusiness`,
     name: siteConfig.name,
     url: siteConfig.url,
     telephone: siteConfig.phone,
     email: siteConfig.email,
+    description:
+      "DK Internet Point is a cyber cafe and digital service centre in Sainik Nagar, Bahadurgarh offering PAN card services, Aadhaar assistance, government online forms, printing, photocopy, lamination, train & flight ticket booking, money transfer, and laptop repair.",
     image: `${siteConfig.url}/images/dk-logo.jpg`,
+    areaServed: ["Bahadurgarh", "Sainik Nagar", "Jhajjar"],
     address: {
       "@type": "PostalAddress",
       streetAddress: "Sainik Nagar",

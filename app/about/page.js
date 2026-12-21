@@ -9,9 +9,18 @@ import CertificatesSection from "@/components/shared/CertificatesSection";
 import GsapReveal from "@/components/shared/GsapReveal";
 
 export const metadata = {
-  title: "About Us",
+  title: "About Us — Digital Service Centre in Bahadurgarh",
   description:
-    "Meet Keasar Gautam and the DK Internet Point centre in Sainik Nagar, Bahadurgarh — your local digital service centre for government forms, printing, travel, and laptop care.",
+    "Meet Keasar Gautam and DK Internet Point in Sainik Nagar, Bahadurgarh — your trusted local cyber cafe for government forms, printing, travel, and laptop care.",
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    title: "About Us — DK Internet Point, Bahadurgarh",
+    description:
+      "Meet Keasar Gautam and DK Internet Point in Sainik Nagar, Bahadurgarh — your trusted local cyber cafe for government forms, printing, travel, and laptop care.",
+    url: "https://dkinternetpoint.com/about",
+  },
 };
 
 const standards = [

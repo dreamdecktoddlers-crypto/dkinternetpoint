@@ -6,9 +6,18 @@ import ContactForm from "@/components/contact/ContactForm";
 import { siteConfig, getWhatsAppUrl } from "@/lib/config";
 
 export const metadata = {
-  title: "Contact",
+  title: "Contact Us — Sainik Nagar, Bahadurgarh",
   description:
-    "Walk in during working hours or send a quick enquiry to DK Internet Point to confirm required documents, print readiness, or ticket availability.",
+    "Visit DK Internet Point in Sainik Nagar, Bahadurgarh (124507) or call +91 93157 47576. Open everyday 9:00 AM – 9:00 PM for digital services, printing, and bookings.",
+  alternates: {
+    canonical: "/contact",
+  },
+  openGraph: {
+    title: "Contact Us — DK Internet Point, Bahadurgarh",
+    description:
+      "Visit DK Internet Point in Sainik Nagar, Bahadurgarh (124507) or call +91 93157 47576. Open everyday 9:00 AM – 9:00 PM.",
+    url: "https://dkinternetpoint.com/contact",
+  },
 };
 
 export default function ContactPage() {

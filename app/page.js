@@ -13,9 +13,9 @@ import ShopExperienceSection from "@/components/home/ShopExperienceSection";
 import CertificatesSection from "@/components/shared/CertificatesSection";
 
 export const metadata = {
-  title: "DK Internet Point — Everyday Digital Services",
+  title: "Cyber Cafe in Bahadurgarh | DK Internet Point",
   description:
-    "From government applications and document printing to travel bookings and digital payments, DK Internet Point makes your everyday digital work simpler.",
+    "Looking for a cyber cafe in Bahadurgarh? DK Internet Point offers PAN services, online forms, printing, photocopy, ticket booking and more.",
 };
 
 export default function HomePage() {

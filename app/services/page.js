@@ -6,9 +6,18 @@ import FloatingWhatsApp from "@/components/shared/FloatingWhatsApp";
 import ServicesDirectory from "@/components/services/ServicesDirectory";
 
 export const metadata = {
-  title: "Services",
+  title: "Services — Online Forms, Printing & Ticket Booking in Bahadurgarh",
   description:
-    "23 everyday digital services across four dedicated desks: Government Services, Travel Services, Printing Services, and Banking & Digital Services.",
+    "Explore 25+ digital services at DK Internet Point, Bahadurgarh: PAN card, Aadhaar assistance, government forms, printing, lamination, train & flight tickets, money transfer, and laptop repair.",
+  alternates: {
+    canonical: "/services",
+  },
+  openGraph: {
+    title: "Services — DK Internet Point, Bahadurgarh",
+    description:
+      "Explore 25+ digital services at DK Internet Point, Bahadurgarh: PAN card, Aadhaar assistance, government forms, printing, lamination, train & flight tickets, money transfer, and laptop repair.",
+    url: "https://dkinternetpoint.com/services",
+  },
 };
 
 export default function ServicesPage() {
