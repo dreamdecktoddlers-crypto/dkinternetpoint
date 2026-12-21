@@ -249,7 +249,10 @@ export default function ServicesDirectory() {
               <span className="block w-10 h-0.5 bg-[#F59E0B] mt-1.5" aria-hidden="true" />
             </div>
 
-            <nav aria-label="Service Categories" className="divide-y divide-[#DCE6F2]">
+            <nav
+              aria-label="Service Categories"
+              className="flex lg:block overflow-x-auto lg:overflow-visible divide-x lg:divide-x-0 lg:divide-y divide-[#DCE6F2]"
+            >
               {desks.map((desk) => {
                 const isActive = desk.id === activeId;
                 return (
@@ -257,9 +260,9 @@ export default function ServicesDirectory() {
                     key={desk.id}
                     type="button"
                     onClick={() => setActiveId(desk.id)}
-                    className={`w-full text-left px-5 py-3.5 flex items-center gap-2.5 text-sm transition-colors duration-150 ${
+                    className={`shrink-0 lg:w-full text-left px-4 lg:px-5 py-3 lg:py-3.5 flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap transition-colors duration-150 ${
                       isActive
-                        ? "bg-[#EFF6FF]/60 font-bold text-[#0052CC] border-r-3 border-[#0052CC]"
+                        ? "bg-[#EFF6FF]/60 font-bold text-[#0052CC] border-b-2 lg:border-b-0 lg:border-r-3 border-[#0052CC]"
                         : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0052CC]"
                     }`}
                   >
