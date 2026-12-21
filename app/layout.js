@@ -37,6 +37,10 @@ export const metadata = {
     index: true,
     follow: true,
   },
+  other: {
+    "business-profile-verification":
+      "L0RkdlncHi_lUV9fl-e652NBXbk8JcRRNrq5pG4S33k",
+  },
 };
 
 export default function RootLayout({ children }) {
