@@ -20,11 +20,28 @@ const dmSans = DM_Sans({
 
 export const metadata = {
   metadataBase: new URL(siteConfig.url),
+  alternates: {
+    canonical: "/",
+  },
   title: {
-    default: `${siteConfig.name} — Everyday Digital Services`,
+    default: `${siteConfig.name} — Cyber Cafe & Digital Service Centre in Bahadurgarh`,
     template: `%s — ${siteConfig.name}`,
   },
-  description: siteConfig.description,
+  description:
+    "DK Internet Point in Sainik Nagar, Bahadurgarh (Haryana 124507) — Your trusted cyber cafe and digital service centre for PAN card, Aadhaar assistance, government online forms, printing, lamination, train & flight tickets, money transfer, and laptop repair.",
+  keywords: [
+    "DK Internet Point",
+    "cyber cafe in Bahadurgarh",
+    "cyber cafe near me",
+    "Sainik Nagar Bahadurgarh cyber cafe",
+    "digital service centre Bahadurgarh",
+    "PAN card Bahadurgarh",
+    "Aadhaar assistance Bahadurgarh",
+    "online form filling Bahadurgarh",
+    "printing photocopy lamination Bahadurgarh",
+    "train ticket booking Bahadurgarh",
+    "laptop repair Bahadurgarh",
+  ],
   openGraph: {
     type: "website",
     locale: "en_IN",
@@ -44,12 +61,52 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+  const localBusinessSchema = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: siteConfig.name,
+    url: siteConfig.url,
+    telephone: siteConfig.phone,
+    email: siteConfig.email,
+    image: `${siteConfig.url}/images/dk-logo.jpg`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Sainik Nagar",
+      addressLocality: "Bahadurgarh",
+      addressRegion: "Haryana",
+      postalCode: "124507",
+      addressCountry: "IN",
+    },
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday",
+        ],
+        opens: "09:00",
+        closes: "21:00",
+      },
+    ],
+  };
+
   return (
     <html
       lang="en"
       className={`${manrope.variable} ${dmSans.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A] font-sans selection:bg-[#0052CC]/15 selection:text-[#0F172A]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(localBusinessSchema),
+          }}
+        />
         <ScrollProgressBar />
         <PageTransition>{children}</PageTransition>
       </body>
