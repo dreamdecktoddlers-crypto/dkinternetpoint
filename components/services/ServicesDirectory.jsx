@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MessageCircle } from "lucide-react";
 import { getWhatsAppUrl } from "@/lib/config";
 
@@ -234,6 +234,15 @@ const desks = [
 
 export default function ServicesDirectory() {
   const [activeId, setActiveId] = useState(desks[0].id);
+
+  useEffect(() => {
+    const hash = window.location.hash.replace("#", "");
+    if (hash && desks.some((d) => d.id === hash)) {
+      setActiveId(hash);
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
   const activeDesk = desks.find((d) => d.id === activeId) || desks[0];
 
   return (
