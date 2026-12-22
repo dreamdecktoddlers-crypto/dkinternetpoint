@@ -104,7 +104,7 @@ export default function AboutPage() {
 
                 <div className="flex flex-wrap gap-4 pt-2">
                   <Link
-                    href="/services"
+                    href="/services/government"
                     className="inline-flex items-center justify-center gap-2 bg-[#0052CC] text-white px-6 py-3 rounded-sm font-sans text-sm font-semibold hover:bg-[#003B99] transition-colors duration-150"
                   >
                     <span>Browse All Services</span>

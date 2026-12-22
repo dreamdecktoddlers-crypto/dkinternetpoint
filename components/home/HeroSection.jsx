@@ -165,7 +165,7 @@ export default function HeroSection() {
 
           <div className="hero-fade-item flex flex-wrap items-center gap-4 pt-2">
             <Link
-              href="/services"
+              href="/services/government"
               className="group inline-flex items-center justify-center gap-2 bg-[#0052CC] text-white px-7 py-3.5 rounded-sm font-sans text-sm font-semibold hover:bg-[#003B99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] transition-all duration-150"
             >
               <span>Explore All Services</span>
