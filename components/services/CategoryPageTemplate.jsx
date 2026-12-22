@@ -14,11 +14,11 @@ export default function CategoryPageTemplate({ category }) {
         <section className="bg-white border-b border-[#DCE6F2] py-12 md:py-16">
           <div className="max-w-7xl mx-auto px-6 md:px-12">
             <Link
-              href="/services"
+              href="/"
               className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-[#475569] hover:text-[#0052CC] transition-colors mb-5"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>All Service Categories</span>
+              <span>Back to Home</span>
             </Link>
 
             <div className="max-w-3xl">

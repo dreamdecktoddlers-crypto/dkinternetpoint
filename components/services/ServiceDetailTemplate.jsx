@@ -15,11 +15,11 @@ export default function ServiceDetailTemplate({ service }) {
         <section className="bg-[#F8F7F2] border-b border-[#E7E8E5] py-12 sm:py-16">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <Link
-              href="/services"
+              href="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#737B85] hover:text-[#142B49] transition-colors mb-6"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              Back to All Services
+              Back to Home
             </Link>
 
             <div className="flex items-start gap-4">
