@@ -24,7 +24,21 @@ export default function sitemap() {
     priority: 0.8,
   }));
 
-  const serviceRoutes = Object.keys(serviceDetails).map((slug) => ({
+  const serviceSlugs = new Set([
+    ...Object.keys(serviceDetails),
+    "voter-id",
+    "passport",
+    "income-certificate",
+    "caste-certificate",
+    "residence-certificate",
+    "bus-ticket-booking",
+    "passport-photos",
+    "bill-payments",
+    "laptop-repair",
+    "laptop-sales",
+  ]);
+
+  const serviceRoutes = Array.from(serviceSlugs).map((slug) => ({
     url: `${siteConfig.url}/services/${slug}`,
     lastModified: new Date(),
     changeFrequency: "monthly",
