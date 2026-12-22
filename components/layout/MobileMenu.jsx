@@ -1,13 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { X, MessageCircle, Phone } from "lucide-react";
+import { X, MessageCircle, Phone, ChevronDown } from "lucide-react";
 import { siteConfig, getWhatsAppUrl } from "@/lib/config";
+import { serviceMenuData } from "./Header";
 
 export default function MobileMenu({ isOpen, onClose, navLinks }) {
   const pathname = usePathname();
+  const [servicesExpanded, setServicesExpanded] = useState(false);
 
   return (
     <div
@@ -23,7 +26,7 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
       />
       <nav
         aria-label="Mobile Navigation"
-        className={`fixed top-0 right-0 bottom-0 w-full max-w-xs bg-white shadow-2xl flex flex-col justify-between p-6 border-l border-[#DCE6F2] transition-transform duration-200 ease-out ${
+        className={`fixed top-0 right-0 bottom-0 w-full max-w-xs bg-white shadow-2xl flex flex-col justify-between p-6 border-l border-[#DCE6F2] overflow-y-auto transition-transform duration-200 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -52,6 +55,59 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
                 link.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(link.href);
+
+              if (link.hasDropdown) {
+                return (
+                  <li key={link.href}>
+                    <button
+                      type="button"
+                      onClick={() => setServicesExpanded((prev) => !prev)}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-sm text-base font-semibold transition-colors ${
+                        isActive
+                          ? "bg-[#EFF6FF] text-[#0052CC]"
+                          : "text-[#0F172A] hover:bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${
+                          servicesExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {servicesExpanded && (
+                      <div className="mt-2 pl-3 space-y-3 border-l-2 border-[#DCE6F2] ml-3">
+                        {serviceMenuData.map((cat) => (
+                          <div key={cat.title} className="space-y-1">
+                            <Link
+                              href={cat.href}
+                              onClick={onClose}
+                              className="block text-xs font-bold uppercase tracking-wider text-[#0052CC] py-1"
+                            >
+                              {cat.title}
+                            </Link>
+                            <ul className="space-y-1 pl-2">
+                              {cat.items.map((item) => (
+                                <li key={item.href}>
+                                  <Link
+                                    href={item.href}
+                                    onClick={onClose}
+                                    className="block py-1 text-sm text-[#475569] hover:text-[#0052CC]"
+                                  >
+                                    {item.label}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                );
+              }
+
               return (
                 <li key={link.href}>
                   <Link
@@ -60,7 +116,7 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
                     className={`block px-3.5 py-2.5 rounded-sm text-base font-semibold transition-colors ${
                       isActive
                         ? "bg-[#EFF6FF] text-[#0052CC]"
-                        : "text-[#0F172A] hover:bg-[#F7F9FF]"
+                        : "text-[#0F172A] hover:bg-[#F8FAFC]"
                     }`}
                   >
                     {link.label}
@@ -71,7 +127,7 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
           </ul>
         </div>
 
-        <div className="pt-6 border-t border-[#DCE6F2] space-y-3">
+        <div className="pt-6 mt-6 border-t border-[#DCE6F2] space-y-3">
           <a
             href={getWhatsAppUrl("Hello DK Internet Point, I have an enquiry.")}
             target="_blank"

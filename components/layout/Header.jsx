@@ -4,21 +4,74 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { MessageCircle, Menu } from "lucide-react";
+import { MessageCircle, Menu, ChevronDown, ChevronRight } from "lucide-react";
 import { getWhatsAppUrl } from "@/lib/config";
 import MobileMenu from "./MobileMenu";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About Us" },
-  { href: "/services", label: "Services" },
+  { href: "/services", label: "Services", hasDropdown: true },
   { href: "/contact", label: "Contact" },
+];
+
+export const serviceMenuData = [
+  {
+    title: "Government Services",
+    href: "/services/government",
+    items: [
+      { label: "PAN Card (Application & Correction)", href: "/services/pan-card" },
+      { label: "Aadhaar Assistance", href: "/services/aadhaar-assistance" },
+      { label: "Voter ID Services", href: "/services/voter-id" },
+      { label: "Passport Application Assistance", href: "/services/passport" },
+      { label: "Income Certificate", href: "/services/income-certificate" },
+      { label: "Caste Certificate", href: "/services/caste-certificate" },
+      { label: "Residence Certificate", href: "/services/residence-certificate" },
+      { label: "Online Government Forms", href: "/services/government-forms" },
+    ],
+  },
+  {
+    title: "Travel & Ticket Booking",
+    href: "/services/travel",
+    items: [
+      { label: "Train Ticket Booking", href: "/services/train-ticket-booking" },
+      { label: "Flight Ticket Booking", href: "/services/flight-ticket-booking" },
+      { label: "Bus Ticket Booking", href: "/services/bus-ticket-booking" },
+    ],
+  },
+  {
+    title: "Printing & Documentation",
+    href: "/services/printing",
+    items: [
+      { label: "Printing & Photocopy", href: "/services/printing-photocopy" },
+      { label: "Lamination", href: "/services/lamination" },
+      { label: "Passport Size Photos", href: "/services/passport-photos" },
+    ],
+  },
+  {
+    title: "Banking & Digital Services",
+    href: "/services/banking",
+    items: [
+      { label: "Money Transfer & AEPS", href: "/services/money-transfer" },
+      { label: "Mobile, DTH & Electricity Bills", href: "/services/bill-payments" },
+    ],
+  },
+  {
+    title: "Laptop Repair & Sales",
+    href: "/services/laptops",
+    items: [
+      { label: "Laptop Repair & Servicing", href: "/services/laptop-repair" },
+      { label: "Laptop Sales (New & Refurbished)", href: "/services/laptop-sales" },
+    ],
+  },
 ];
 
 export default function Header() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [activeCatIdx, setActiveCatIdx] = useState(0);
 
   const isHome = pathname === "/";
   const isTransparent = isHome && !scrolled;
@@ -66,6 +119,82 @@ export default function Header() {
                 link.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(link.href);
+
+              if (link.hasDropdown) {
+                return (
+                  <div
+                    key={link.href}
+                    className="relative"
+                    onMouseEnter={() => setServicesOpen(true)}
+                    onMouseLeave={() => setServicesOpen(false)}
+                  >
+                    <Link
+                      href={link.href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`inline-flex items-center gap-1 font-sans text-sm font-semibold pb-1 transition-colors duration-150 ${
+                        isTransparent
+                          ? isActive
+                            ? "text-white border-b-2 border-[#F59E0B]"
+                            : "text-white/85 hover:text-white"
+                          : isActive
+                          ? "text-[#0052CC] border-b-2 border-[#F59E0B]"
+                          : "text-[#475569] hover:text-[#0052CC]"
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+
+                    {/* Multi-level Dropdown */}
+                    {servicesOpen && (
+                      <div className="absolute left-0 top-full pt-2 z-50">
+                        <div className="bg-white border border-[#DCE6F2] rounded-md shadow-xl flex overflow-hidden min-w-[540px]">
+                          {/* Left: Categories */}
+                          <div className="w-60 bg-[#F8FAFC] border-r border-[#DCE6F2] py-2">
+                            {serviceMenuData.map((cat, idx) => (
+                              <Link
+                                key={cat.title}
+                                href={cat.href}
+                                onMouseEnter={() => setActiveCatIdx(idx)}
+                                onClick={() => setServicesOpen(false)}
+                                className={`flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors ${
+                                  activeCatIdx === idx
+                                    ? "bg-white text-[#0052CC] font-semibold border-l-2 border-[#0052CC]"
+                                    : "text-[#0F172A] hover:bg-white/70"
+                                }`}
+                              >
+                                <span>{cat.title}</span>
+                                <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                              </Link>
+                            ))}
+                          </div>
+
+                          {/* Right: Sub-menu Services */}
+                          <div className="flex-1 p-3 bg-white">
+                            <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#835500]">
+                              {serviceMenuData[activeCatIdx].title}
+                            </p>
+                            <ul className="mt-1 space-y-0.5">
+                              {serviceMenuData[activeCatIdx].items.map((item) => (
+                                <li key={item.href}>
+                                  <Link
+                                    href={item.href}
+                                    onClick={() => setServicesOpen(false)}
+                                    className="block px-3 py-2 rounded-sm text-sm text-[#0F172A] hover:bg-[#EFF6FF] hover:text-[#0052CC] transition-colors"
+                                  >
+                                    {item.label}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <Link
                   key={link.href}
