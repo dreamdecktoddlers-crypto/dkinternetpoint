@@ -11,6 +11,19 @@ export default function sitemap() {
     priority: route === "" ? 1 : 0.8,
   }));
 
+  const categoryRoutes = [
+    "/services/government",
+    "/services/travel",
+    "/services/printing",
+    "/services/banking",
+    "/services/laptops",
+  ].map((route) => ({
+    url: `${siteConfig.url}${route}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
   const serviceRoutes = Object.keys(serviceDetails).map((slug) => ({
     url: `${siteConfig.url}/services/${slug}`,
     lastModified: new Date(),
@@ -18,5 +31,5 @@ export default function sitemap() {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...serviceRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...serviceRoutes];
 }

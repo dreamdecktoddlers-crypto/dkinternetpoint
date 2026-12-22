@@ -9,31 +9,31 @@ const desks = [
   {
     count: "9 SERVICES",
     title: "Government",
-    href: "/services#government",
+    href: "/services/government",
     image: "/images/customer-assistance.jpg",
   },
   {
     count: "3 SERVICES",
     title: "Travel",
-    href: "/services#travel",
+    href: "/services/travel",
     image: "/images/hero-centre.jpg",
   },
   {
     count: "6 SERVICES",
     title: "Printing",
-    href: "/services#printing",
+    href: "/services/printing",
     image: "/images/printing-service.jpg",
   },
   {
     count: "5 SERVICES",
     title: "Banking",
-    href: "/services#banking",
+    href: "/services/banking",
     image: "/images/document-lamination.jpg",
   },
   {
     count: "2 SERVICES",
     title: "Laptops",
-    href: "/services#laptops",
+    href: "/services/laptops",
     image: "/images/hero-centre.jpg",
   },
 ];

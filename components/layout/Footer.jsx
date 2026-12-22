@@ -46,19 +46,19 @@ export default function Footer() {
             <span className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#FFDDB4]">
               Service Desks
             </span>
-            <Link href="/services#government" className="font-sans text-sm text-white/90 hover:text-white">
+            <Link href="/services/government" className="font-sans text-sm text-white/90 hover:text-white">
               Government
             </Link>
-            <Link href="/services#travel" className="font-sans text-sm text-white/90 hover:text-white">
+            <Link href="/services/travel" className="font-sans text-sm text-white/90 hover:text-white">
               Travel
             </Link>
-            <Link href="/services#printing" className="font-sans text-sm text-white/90 hover:text-white">
+            <Link href="/services/printing" className="font-sans text-sm text-white/90 hover:text-white">
               Printing
             </Link>
-            <Link href="/services#banking" className="font-sans text-sm text-white/90 hover:text-white">
+            <Link href="/services/banking" className="font-sans text-sm text-white/90 hover:text-white">
               Banking &amp; Digital
             </Link>
-            <Link href="/services#laptops" className="font-sans text-sm text-white/90 hover:text-white">
+            <Link href="/services/laptops" className="font-sans text-sm text-white/90 hover:text-white">
               Laptop Repair &amp; Sales
             </Link>
           </div>
