@@ -110,6 +110,7 @@ export default function HeroSection() {
         loop
         muted
         playsInline
+        preload="auto"
         poster="/images/hero-centre.jpg"
         aria-hidden="true"
         className="absolute inset-0 w-full h-full object-cover"
