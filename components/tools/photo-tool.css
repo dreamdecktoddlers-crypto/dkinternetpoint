@@ -183,7 +183,7 @@
       .page:last-child { break-after: auto; }
     }
   
-@media print { .no-print { display: none !important; } }
+@media print { .no-print, header, footer { display: none !important; } }
 
 }
 

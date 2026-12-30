@@ -421,7 +421,7 @@ export default function PhotoToolApp() {
     <div className="photo-tool-root">
       <style>{`@page { size: ${grid.w}mm ${grid.h}mm; margin: 0; }`}</style>
 
-      <div className="no-print">
+      <div className="no-print print:hidden">
         <Header />
       </div>
 
@@ -584,7 +584,7 @@ export default function PhotoToolApp() {
       </main>
       </div>
 
-      <div className="no-print">
+      <div className="no-print print:hidden">
         <Footer />
       </div>
     </div>
