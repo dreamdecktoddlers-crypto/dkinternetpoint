@@ -4,7 +4,7 @@ import { serviceDetails } from "@/lib/services";
 export const dynamic = "force-static";
 
 export default function sitemap() {
-  const staticRoutes = ["", "/about", "/contact"].map((route) => ({
+  const staticRoutes = ["", "/about", "/contact", "/photo-tool", "/typing-tutor"].map((route) => ({
     url: `${siteConfig.url}${route}`,
     lastModified: new Date(),
     changeFrequency: "weekly",

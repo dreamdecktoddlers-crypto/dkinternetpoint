@@ -6,11 +6,12 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X, MessageCircle, Phone, ChevronDown } from "lucide-react";
 import { siteConfig, getWhatsAppUrl } from "@/lib/config";
-import { serviceMenuData } from "./Header";
+import { serviceMenuData, toolsMenuData } from "./Header";
 
 export default function MobileMenu({ isOpen, onClose, navLinks }) {
   const pathname = usePathname();
   const [servicesExpanded, setServicesExpanded] = useState(false);
+  const [toolsExpanded, setToolsExpanded] = useState(false);
 
   return (
     <div
@@ -55,6 +56,47 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
                 link.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(link.href);
+
+              if (link.hasToolsDropdown) {
+                const isToolActive =
+                  pathname.startsWith("/photo-tool") ||
+                  pathname.startsWith("/typing-tutor");
+                return (
+                  <li key={link.label}>
+                    <button
+                      type="button"
+                      onClick={() => setToolsExpanded((prev) => !prev)}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-sm text-base font-semibold transition-colors ${
+                        isToolActive
+                          ? "bg-[#EFF6FF] text-[#0052CC]"
+                          : "text-[#0F172A] hover:bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${
+                          toolsExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {toolsExpanded && (
+                      <div className="mt-2 pl-3 space-y-1 border-l-2 border-[#DCE6F2] ml-3">
+                        {toolsMenuData.map((tool) => (
+                          <Link
+                            key={tool.href}
+                            href={tool.href}
+                            onClick={onClose}
+                            className="block py-1.5 text-sm text-[#475569] hover:text-[#0052CC]"
+                          >
+                            {tool.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                );
+              }
 
               if (link.hasDropdown) {
                 return (
