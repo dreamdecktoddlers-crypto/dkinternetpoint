@@ -1,48 +1,592 @@
-'use client';
-import { useEffect, useRef } from 'react';
-import Link from 'next/link';
+"use client";
 
-const TOOL_CSS = "";
-const TOOL_HTML = "<header>\n    <div class=\"wrap\">\n      <!-- Logo: a passport photo between cutting marks -->\n      <svg viewBox=\"0 0 58 66\" aria-hidden=\"true\">\n        <path d=\"M10 0v7M0 10h7M48 0v7M58 10h-7M10 66v-7M0 56h7M48 66v-7M58 56h-7\" stroke=\"#ffb22e\" stroke-width=\"2\"/>\n        <rect x=\"10\" y=\"10\" width=\"38\" height=\"46\" fill=\"#fff\"/>\n        <circle cx=\"29\" cy=\"28\" r=\"8.5\" fill=\"#1d5fd1\"/>\n        <path d=\"M13 56c0-11 7-16 16-16s16 5 16 16z\" fill=\"#1d5fd1\"/>\n      </svg>\n      <div>\n        <h1>DK Photo Tool</h1>\n        <p>Powered by <b>DK Internet Point</b></p>\n      </div>\n    </div>\n  </header>\n\n  <div class=\"bar\">\n    <div class=\"wrap tools\">\n      <div>\n        <input type=\"file\" id=\"file-input\" accept=\"image/*\" multiple>\n        <label class=\"btn\" for=\"file-input\">Choose Photos (max 3)</label>\n      </div>\n\n      <label class=\"field\">Photo size\n        <select id=\"size\">\n          <option value=\"32x41\">Passport 3.2 × 4.1 cm (A4: 6 in a row)</option>\n          <option value=\"33x43\" data-gap=\"0.5\" selected>Passport 3.3 × 4.3 cm (A4: 6 in a row)</option>\n          <option value=\"35x45\">Passport 3.5 × 4.5 cm (A4: 5 in a row)</option>\n          <option value=\"35x40\">3.5 × 4.0 cm</option>\n          <option value=\"32x37\">3.2 × 3.7 cm (old print size)</option>\n          <option value=\"25x35\">PAN 2.5 × 3.5 cm</option>\n          <option value=\"20x25\">Stamp 2.0 × 2.5 cm</option>\n          <option value=\"51x51\">Visa 2 × 2 inch</option>\n          <option value=\"custom\">Custom size</option>\n        </select>\n      </label>\n      <label class=\"field custom\" hidden>Width (mm)\n        <input type=\"number\" id=\"custom-w\" min=\"10\" max=\"150\" value=\"35\">\n      </label>\n      <label class=\"field custom\" hidden>Height (mm)\n        <input type=\"number\" id=\"custom-h\" min=\"10\" max=\"150\" value=\"45\">\n      </label>\n\n      <label class=\"field\">Paper\n        <select id=\"paper\">\n          <option value=\"a4\">A4</option>\n          <option value=\"4x6\">4 × 6 inch</option>\n          <option value=\"5x7\">5 × 7 inch</option>\n        </select>\n      </label>\n\n      <label class=\"check\"><input type=\"checkbox\" id=\"border\" checked> Black border</label>\n\n      <div class=\"actions\">\n        <button class=\"btn light\" id=\"fill-btn\" disabled>Full page</button>\n        <button class=\"btn light\" id=\"reset-btn\">Reset all</button>\n        <button class=\"btn submit\" id=\"submit-btn\" disabled>Submit</button>\n        <button class=\"btn\" id=\"print-btn\" disabled>Print</button>\n      </div>\n    </div>\n    <p class=\"wrap\" id=\"status\" role=\"status\"></p>\n  </div>\n\n  <main class=\"wrap\">\n    <p id=\"message\" role=\"alert\"></p>\n    <label id=\"empty\" for=\"file-input\"><b>Choose photos to start</b>You can select up to 3 photos at a time (JPG or PNG)</label>\n    <div id=\"photo-row\"></div>\n    <h2 id=\"sheet-title\" hidden>Print sheet</h2>\n    <div id=\"print-area\"></div>\n  </main>\n\n  <footer>\n    <p class=\"wrap\">&copy; <span id=\"year\">2026</span> <b>DK Internet Point</b>. All rights reserved.</p>\n  </footer>";
-const TOOL_SCRIPT = "\n    const MAX_PHOTOS = 3;\n    const MAX_QTY = 300;\n    const DPI = 300;\n    const DEFAULT_GAP = 1; // mm between photos; a size can set its own with data-gap\n    const DEFAULTS = { zoom: 1, brightness: 1.2, contrast: 1, sharpness: 0, cx: 0.5, cy: 0.5, qty: 2 };\n    const PAPERS = {\n      'a4':  { w: 210,   h: 297,   margin: 4, autoRotate: false },\n      '4x6': { w: 101.6, h: 152.4, margin: 3, autoRotate: true },\n      '5x7': { w: 127,   h: 177.8, margin: 3, autoRotate: true }\n    };\n    const SLIDERS = [\n      { key: 'zoom',       label: 'Zoom',       min: 1,   max: 4, step: 0.05 },\n      { key: 'brightness', label: 'Brightness', min: 0.5, max: 2, step: 0.05 },\n      { key: 'contrast',   label: 'Contrast',   min: 0.5, max: 2, step: 0.05 },\n      { key: 'sharpness',  label: 'Sharpness',  min: 0,   max: 2, step: 0.1 }\n    ];\n\n    const $ = id => document.getElementById(id);\n    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));\n\n    // Each photo has two groups of settings:\n    //   draft   = what the card shows while editing\n    //   applied = what is on the print sheet (changes only with Submit)\n    let photos = [];\n    let loadId = 0;\n    let summary = '';\n    let isFull = false; // true while Full page is on\n    const workCanvas = document.createElement('canvas');\n\n    /* ---------- Size and layout ---------- */\n\n    function photoSize() {\n      const select = $('size');\n      if (select.value === 'custom') {\n        return {\n          w: clamp(parseFloat($('custom-w').value) || 35, 10, 150),\n          h: clamp(parseFloat($('custom-h').value) || 45, 10, 150),\n          gap: DEFAULT_GAP\n        };\n      }\n      const [w, h] = select.value.split('x').map(Number);\n      return { w, h, gap: Number(select.selectedOptions[0].dataset.gap) || DEFAULT_GAP };\n    }\n\n    function gridFor(w, h, margin, size) {\n      const fit = (space, item) =>\n        Math.max(0, Math.floor((space - 2 * margin + size.gap) / (item + size.gap) + 1e-6));\n      const cols = fit(w, size.w);\n      const rows = fit(h, size.h);\n      return { w, h, cols, rows, count: cols * rows };\n    }\n\n    function layout() {\n      const p = PAPERS[$('paper').value];\n      const size = photoSize();\n      const portrait = gridFor(p.w, p.h, p.margin, size);\n      if (!p.autoRotate) return portrait;\n      const landscape = gridFor(p.h, p.w, p.margin, size);\n      return landscape.count > portrait.count ? landscape : portrait;\n    }\n\n    /* ---------- Loading ---------- */\n\n    function loadImage(file) {\n      return new Promise((resolve, reject) => {\n        const img = new Image();\n        img.onload = () => resolve(img);\n        img.onerror = () => reject(new Error(file.name));\n        img.src = URL.createObjectURL(file);\n      });\n    }\n\n    async function handleFiles(event) {\n      const all = Array.from(event.target.files);\n      event.target.value = ''; // lets the same photo be chosen again\n      if (!all.length) return;\n\n      const id = ++loadId;\n      const results = await Promise.allSettled(all.slice(0, MAX_PHOTOS).map(loadImage));\n      if (id !== loadId) return; // newer photos were chosen meanwhile\n\n      photos.forEach(p => URL.revokeObjectURL(p.img.src));\n      photos = results.filter(r => r.status === 'fulfilled')\n        .map(r => ({ img: r.value, url: null, draft: { ...DEFAULTS }, applied: { ...DEFAULTS } }));\n\n      const notes = [];\n      if (all.length > MAX_PHOTOS) notes.push(`You can select only ${MAX_PHOTOS} photos at a time. The first ${MAX_PHOTOS} were used.`);\n      const failed = results.filter(r => r.status === 'rejected').map(r => r.reason.message);\n      if (failed.length) notes.push(`Could not open: ${failed.join(', ')}. Please use a JPG or PNG photo.`);\n      $('message').textContent = notes.join(' ');\n      isFull = false;\n\n      $('empty').hidden = photos.length > 0;\n      $('photo-row').replaceChildren(...photos.map(createCard));\n      renderAll();\n    }\n\n    /* ---------- Photo card ---------- */\n\n    function createCard(photo) {\n      const draft = photo.draft;\n      const card = photo.card = document.createElement('div');\n      card.className = 'card';\n\n      const canvas = photo.canvas = document.createElement('canvas');\n      const hint = document.createElement('p');\n      hint.className = 'hint';\n      hint.textContent = 'Drag to move, scroll to zoom';\n      card.append(canvas, hint);\n\n      const refreshers = SLIDERS.map(s => {\n        const label = document.createElement('label');\n        label.className = 'slider';\n        const row = document.createElement('span');\n        const value = document.createElement('b');\n        const input = document.createElement('input');\n        Object.assign(input, { type: 'range', min: s.min, max: s.max, step: s.step });\n        row.append(s.label, value);\n        label.append(row, input);\n        card.append(label);\n        const refresh = () => {\n          input.value = draft[s.key];\n          value.textContent = draft[s.key].toFixed(2);\n        };\n        input.addEventListener('input', () => {\n          draft[s.key] = parseFloat(input.value);\n          refresh();\n          editPhoto(photo);\n        });\n        refresh();\n        return refresh;\n      });\n      const refreshSliders = () => refreshers.forEach(f => f());\n\n      const foot = document.createElement('div');\n      foot.className = 'card-foot';\n      const qtyLabel = document.createElement('label');\n      qtyLabel.className = 'field';\n      const qty = photo.qtyInput = document.createElement('input');\n      Object.assign(qty, { type: 'number', min: 1, max: MAX_QTY, value: draft.qty });\n      qtyLabel.append('Quantity', qty);\n      qty.addEventListener('input', () => {\n        draft.qty = clamp(parseInt(qty.value, 10) || 1, 1, MAX_QTY);\n        isFull = false; // a quantity typed by hand ends Full page\n        updateStatus();\n      });\n      qty.addEventListener('change', () => { qty.value = draft.qty; });\n\n      const reset = document.createElement('button');\n      reset.className = 'btn light';\n      reset.textContent = 'Reset';\n      reset.addEventListener('click', () => {\n        Object.assign(draft, DEFAULTS, { qty: draft.qty });\n        refreshSliders();\n        editPhoto(photo);\n      });\n      foot.append(qtyLabel, reset);\n      card.append(foot);\n\n      let last = null;\n      canvas.addEventListener('pointerdown', e => {\n        last = { x: e.clientX, y: e.clientY };\n        canvas.setPointerCapture(e.pointerId);\n      });\n      canvas.addEventListener('pointermove', e => {\n        if (!last) return;\n        const crop = cropBox(photo.img, draft);\n        draft.cx -= (e.clientX - last.x) / canvas.clientWidth * crop.w / photo.img.naturalWidth;\n        draft.cy -= (e.clientY - last.y) / canvas.clientHeight * crop.h / photo.img.naturalHeight;\n        last = { x: e.clientX, y: e.clientY };\n        editPhoto(photo);\n      });\n      const stop = () => { last = null; };\n      canvas.addEventListener('pointerup', stop);\n      canvas.addEventListener('pointercancel', stop);\n      canvas.addEventListener('wheel', e => {\n        e.preventDefault();\n        draft.zoom = clamp(draft.zoom * (e.deltaY < 0 ? 1.05 : 1 / 1.05), 1, 4);\n        refreshSliders();\n        editPhoto(photo);\n      }, { passive: false });\n\n      return card;\n    }\n\n    // An edit changes only the card; the print sheet waits for Submit\n    function editPhoto(photo) {\n      drawCard(photo);\n      updateStatus();\n    }\n\n    /* ---------- Drawing ---------- */\n\n    // Part of the original photo that is used; also keeps it inside the photo\n    function cropBox(img, s) {\n      const iw = img.naturalWidth, ih = img.naturalHeight;\n      const size = photoSize();\n      const ratio = size.w / size.h;\n      const w = Math.min(iw, ih * ratio) / s.zoom;\n      const h = w / ratio;\n      s.cx = clamp(s.cx, w / 2 / iw, 1 - w / 2 / iw);\n      s.cy = clamp(s.cy, h / 2 / ih, 1 - h / 2 / ih);\n      return { x: s.cx * iw - w / 2, y: s.cy * ih - h / 2, w, h };\n    }\n\n    function drawCard(photo) {\n      const size = photoSize();\n      photo.canvas.style.height = Math.min(220, 220 * size.h / size.w) + 'px';\n      drawPhoto(photo.canvas, photo.img, photo.draft);\n    }\n\n    function drawPhoto(canvas, img, s) {\n      const size = photoSize();\n      const W = canvas.width = Math.round(size.w / 25.4 * DPI);\n      const H = canvas.height = Math.round(size.h / 25.4 * DPI);\n\n      const ctx = canvas.getContext('2d', { willReadFrequently: true });\n      const crop = cropBox(img, s);\n      ctx.fillStyle = '#fff';\n      ctx.fillRect(0, 0, W, H);\n      ctx.imageSmoothingQuality = 'high';\n      ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, W, H);\n\n      const image = ctx.getImageData(0, 0, W, H);\n      const d = image.data;\n\n      const table = new Uint8ClampedArray(256);\n      for (let i = 0; i < 256; i++) {\n        table[i] = (Math.min(255, i * s.brightness) - 127.5) * s.contrast + 127.5;\n      }\n      for (let i = 0; i < d.length; i += 4) {\n        d[i] = table[d[i]];\n        d[i + 1] = table[d[i + 1]];\n        d[i + 2] = table[d[i + 2]];\n      }\n\n      if (s.sharpness > 0) {\n        const src = new Uint8ClampedArray(d);\n        const a = s.sharpness / 2;\n        const row = W * 4;\n        for (let y = 1; y < H - 1; y++) {\n          for (let x = 1; x < W - 1; x++) {\n            const p = y * row + x * 4;\n            for (let i = p; i < p + 3; i++) {\n              d[i] = src[i] * (1 + 4 * a) - a * (src[i - 4] + src[i + 4] + src[i - row] + src[i + row]);\n            }\n          }\n        }\n      }\n      ctx.putImageData(image, 0, 0);\n\n      // The border is part of the photo itself, so all four sides always print\n      if ($('border').checked) {\n        const b = 4; // about 0.34 mm\n        ctx.fillStyle = '#000';\n        ctx.fillRect(0, 0, W, b);\n        ctx.fillRect(0, H - b, W, b);\n        ctx.fillRect(0, 0, b, H);\n        ctx.fillRect(W - b, 0, b, H);\n      }\n    }\n\n    // Size or border changed: draw every photo again, keeping unsubmitted edits waiting\n    function renderAll() {\n      photos.forEach(p => {\n        p.url = null;\n        drawCard(p);\n      });\n      buildSheet();\n    }\n\n    /* ---------- Submit ---------- */\n\n    const isPending = p => Object.keys(DEFAULTS).some(key => p.draft[key] !== p.applied[key]);\n\n    function updateStatus() {\n      photos.forEach(p => p.card.classList.toggle('pending', isPending(p)));\n      const pending = photos.some(isPending);\n      const fits = photos.length > 0 && layout().count > 0;\n      $('submit-btn').disabled = !pending;\n      $('fill-btn').disabled = !fits;\n      $('fill-btn').textContent = isFull ? 'Undo full page' : 'Full page';\n      $('print-btn').disabled = !fits || pending;\n      $('status').classList.toggle('pending', pending);\n      $('status').textContent = pending\n        ? 'Changes are not on the print sheet yet. Press Submit to apply them.'\n        : summary;\n    }\n\n    function submitChanges() {\n      photos.filter(isPending).forEach(p => {\n        p.applied = { ...p.draft };\n        p.url = null;\n      });\n      buildSheet();\n    }\n\n    /* ---------- Print sheet ---------- */\n\n    function photoUrl(photo) {\n      if (!photo.url) {\n        drawPhoto(workCanvas, photo.img, photo.applied);\n        photo.url = workCanvas.toDataURL('image/jpeg', 0.95);\n      }\n      return photo.url;\n    }\n\n    function buildSheet() {\n      const grid = layout();\n      const size = photoSize();\n      const area = $('print-area');\n      area.replaceChildren();\n      $('page-style').textContent = `@page { size: ${grid.w}mm ${grid.h}mm; margin: 0; }`;\n\n      const ready = photos.length > 0 && grid.count > 0;\n      $('sheet-title').hidden = !ready;\n      if (!ready) {\n        summary = photos.length\n          ? 'This photo size does not fit on the selected paper.'\n          : 'No photos chosen yet.';\n        updateStatus();\n        return;\n      }\n\n      if (isFull) shareFullPage(grid.count);\n\n      const list = photos.flatMap(p => Array(p.applied.qty).fill(photoUrl(p)));\n      const usedWidth = grid.cols * size.w + (grid.cols - 1) * size.gap;\n      const left = (grid.w - usedWidth) / 2;\n      const usedHeight = grid.rows * size.h + (grid.rows - 1) * size.gap;\n      const top = Math.min(6, (grid.h - usedHeight) / 2);\n\n      let page;\n      list.forEach((url, i) => {\n        const n = i % grid.count;\n        if (n === 0) {\n          page = document.createElement('div');\n          page.className = 'page';\n          page.style.setProperty('--w', grid.w);\n          page.style.setProperty('--h', grid.h);\n          area.append(page);\n        }\n        const img = document.createElement('img');\n        img.src = url;\n        img.alt = '';\n        img.style.setProperty('--x', left + (n % grid.cols) * (size.w + size.gap));\n        img.style.setProperty('--y', top + Math.floor(n / grid.cols) * (size.h + size.gap));\n        img.style.setProperty('--pw', size.w);\n        img.style.setProperty('--ph', size.h);\n        page.append(img);\n      });\n\n      const pages = Math.ceil(list.length / grid.count);\n      summary = `${list.length} photos on ${pages} ${pages === 1 ? 'page' : 'pages'} (${grid.count} fit on one page)`;\n      updateStatus();\n    }\n\n    function setQty(photo, draftQty, appliedQty) {\n      photo.draft.qty = draftQty;\n      photo.applied.qty = appliedQty;\n      photo.qtyInput.value = draftQty;\n    }\n\n    // Shares one full page equally between the chosen photos\n    function shareFullPage(total) {\n      photos.forEach((p, i) => {\n        const share = Math.floor(total / photos.length) + (i < total % photos.length ? 1 : 0);\n        const qty = Math.max(1, share);\n        setQty(p, qty, qty);\n      });\n    }\n\n    // First click fills the page, second click brings the old quantities back\n    function toggleFullPage() {\n      isFull = !isFull;\n      photos.forEach(p => {\n        if (isFull) p.before = { draft: p.draft.qty, applied: p.applied.qty };\n        else setQty(p, p.before.draft, p.before.applied);\n      });\n      buildSheet();\n    }\n\n    // Back to the start: no photos, and every option at its first value\n    function resetAll() {\n      if (photos.length && !confirm('Remove all photos and reset everything?')) return;\n      loadId++; // ignores photos that are still loading\n      photos.forEach(p => URL.revokeObjectURL(p.img.src));\n      photos = [];\n      isFull = false;\n      ['size', 'paper'].forEach(id => {\n        $(id).selectedIndex = Math.max(0, Array.from($(id).options).findIndex(o => o.defaultSelected));\n      });\n      ['custom-w', 'custom-h'].forEach(id => { $(id).value = $(id).defaultValue; });\n      document.querySelectorAll('.custom').forEach(el => { el.hidden = true; });\n      $('border').checked = true;\n      $('message').textContent = '';\n      $('photo-row').replaceChildren();\n      $('empty').hidden = false;\n      buildSheet();\n      window.scrollTo(0, 0);\n    }\n\n    async function printSheet() {\n      await Promise.all(Array.from($('print-area').querySelectorAll('img'), i => i.decode().catch(() => {})));\n      window.print();\n    }\n\n    /* ---------- Events ---------- */\n\n    $('file-input').addEventListener('change', handleFiles);\n    $('size').addEventListener('change', () => {\n      const custom = $('size').value === 'custom';\n      document.querySelectorAll('.custom').forEach(el => { el.hidden = !custom; });\n      renderAll();\n    });\n    ['custom-w', 'custom-h'].forEach(id => $(id).addEventListener('change', () => {\n      const size = photoSize();\n      $('custom-w').value = size.w;\n      $('custom-h').value = size.h;\n      renderAll();\n    }));\n    $('paper').addEventListener('change', buildSheet);\n    $('border').addEventListener('change', renderAll);\n    $('fill-btn').addEventListener('click', toggleFullPage);\n    $('reset-btn').addEventListener('click', resetAll);\n    $('submit-btn').addEventListener('click', submitChanges);\n    $('print-btn').addEventListener('click', printSheet);\n\n    $('year').textContent = new Date().getFullYear();\n    buildSheet();\n  ";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
+import "./photo-tool.css";
 
-export default function PhotoToolApp() {
-  const containerRef = useRef(null);
-  const initializedRef = useRef(false);
+const MAX_PHOTOS = 3;
+const MAX_QTY = 300;
+const DPI = 300;
+const DEFAULT_GAP = 1;
+
+const DEFAULTS = {
+  zoom: 1,
+  brightness: 1.2,
+  contrast: 1,
+  sharpness: 0,
+  cx: 0.5,
+  cy: 0.5,
+  qty: 2,
+};
+
+const PAPERS = {
+  a4: { w: 210, h: 297, margin: 4, autoRotate: false },
+  "4x6": { w: 101.6, h: 152.4, margin: 3, autoRotate: true },
+  "5x7": { w: 127, h: 177.8, margin: 3, autoRotate: true },
+};
+
+const PHOTO_SIZES = [
+  { value: "32x41", label: "Passport 3.2 × 4.1 cm (A4: 6 in a row)" },
+  { value: "33x43", label: "Passport 3.3 × 4.3 cm (A4: 6 in a row)", gap: 0.5 },
+  { value: "35x45", label: "Passport 3.5 × 4.5 cm (A4: 5 in a row)" },
+  { value: "35x40", label: "3.5 × 4.0 cm" },
+  { value: "32x37", label: "3.2 × 3.7 cm (old print size)" },
+  { value: "25x35", label: "PAN 2.5 × 3.5 cm" },
+  { value: "20x25", label: "Stamp 2.0 × 2.5 cm" },
+  { value: "51x51", label: "Visa 2 × 2 inch" },
+  { value: "custom", label: "Custom size" },
+];
+
+const SLIDERS = [
+  { key: "zoom", label: "Zoom", min: 1, max: 4, step: 0.05 },
+  { key: "brightness", label: "Brightness", min: 0.5, max: 2, step: 0.05 },
+  { key: "contrast", label: "Contrast", min: 0.5, max: 2, step: 0.05 },
+  { key: "sharpness", label: "Sharpness", min: 0, max: 2, step: 0.1 },
+];
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function gridFor(w, h, margin, size) {
+  const fit = (space, item) =>
+    Math.max(0, Math.floor((space - 2 * margin + size.gap) / (item + size.gap) + 1e-6));
+  const cols = fit(w, size.w);
+  const rows = fit(h, size.h);
+  return { w, h, cols, rows, count: cols * rows };
+}
+
+function cropBox(img, s, size) {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const ratio = size.w / size.h;
+  const w = Math.min(iw, ih * ratio) / s.zoom;
+  const h = w / ratio;
+  const cx = clamp(s.cx, w / 2 / iw, 1 - w / 2 / iw);
+  const cy = clamp(s.cy, h / 2 / ih, 1 - h / 2 / ih);
+  return { x: cx * iw - w / 2, y: cy * ih - h / 2, w, h, cx, cy };
+}
+
+function drawPhoto(canvas, img, s, size, border) {
+  const W = (canvas.width = Math.round((size.w / 25.4) * DPI));
+  const H = (canvas.height = Math.round((size.h / 25.4) * DPI));
+
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const crop = cropBox(img, s, size);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, W, H);
+
+  const image = ctx.getImageData(0, 0, W, H);
+  const d = image.data;
+
+  const table = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) {
+    table[i] = (Math.min(255, i * s.brightness) - 127.5) * s.contrast + 127.5;
+  }
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = table[d[i]];
+    d[i + 1] = table[d[i + 1]];
+    d[i + 2] = table[d[i + 2]];
+  }
+
+  if (s.sharpness > 0) {
+    const src = new Uint8ClampedArray(d);
+    const a = s.sharpness / 2;
+    const row = W * 4;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const p = y * row + x * 4;
+        for (let i = p; i < p + 3; i++) {
+          d[i] =
+            src[i] * (1 + 4 * a) -
+            a * (src[i - 4] + src[i + 4] + src[i - row] + src[i + row]);
+        }
+      }
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+
+  if (border) {
+    const b = 4;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, b);
+    ctx.fillRect(0, H - b, W, b);
+    ctx.fillRect(0, 0, b, H);
+    ctx.fillRect(W - b, 0, b, H);
+  }
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(file.name));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function isPhotoPending(p) {
+  return Object.keys(DEFAULTS).some((key) => p.draft[key] !== p.applied[key]);
+}
+
+function PhotoCard({ photo, size, border, onUpdateDraft, onReset }) {
+  const canvasRef = useRef(null);
+  const lastPointerRef = useRef(null);
+  const draft = photo.draft;
+  const pending = isPhotoPending(photo);
 
   useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-    try {
-      const fn = new Function(TOOL_SCRIPT);
-      fn();
-    } catch (err) {
-      console.error('Tool init error:', err);
-    }
-  }, []);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.style.height = Math.min(220, (220 * size.h) / size.w) + "px";
+    drawPhoto(canvas, photo.img, draft, size, border);
+  }, [photo.img, draft, size, border]);
+
+  const handlePointerDown = (e) => {
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!lastPointerRef.current || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const crop = cropBox(photo.img, draft, size);
+    const dx =
+      ((e.clientX - lastPointerRef.current.x) / canvas.clientWidth) *
+      (crop.w / photo.img.naturalWidth);
+    const dy =
+      ((e.clientY - lastPointerRef.current.y) / canvas.clientHeight) *
+      (crop.h / photo.img.naturalHeight);
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
+    onUpdateDraft(photo.id, {
+      cx: clamp(draft.cx - dx, 0, 1),
+      cy: clamp(draft.cy - dy, 0, 1),
+    });
+  };
+
+  const stopPointer = () => {
+    lastPointerRef.current = null;
+  };
+
+  const handleWheel = (e) => {
+    e.preventDefault();
+    const nextZoom = clamp(draft.zoom * (e.deltaY < 0 ? 1.05 : 1 / 1.05), 1, 4);
+    onUpdateDraft(photo.id, { zoom: nextZoom });
+  };
 
   return (
-    <div className="photo-tool-root" ref={containerRef}>
-      <style dangerouslySetInnerHTML={{ __html: TOOL_CSS }} />
-      <div
-        style={{
-          background: '#0f172a',
-          color: '#e2e8f0',
-          padding: '6px 16px',
-          fontSize: '13px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-        }}
-        className="no-print"
-      >
-        <Link href="/" style={{ color: '#93c5fd', textDecoration: 'none', fontWeight: 600 }}>
-          ← Back to DK Internet Point
-        </Link>
-        <span style={{ opacity: 0.8 }}>Free Online Tool • dkinternetpoint.com</span>
+    <div className={`card${pending ? " pending" : ""}`}>
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={stopPointer}
+        onPointerCancel={stopPointer}
+        onWheel={handleWheel}
+      />
+      <p className="hint">Drag to move, scroll to zoom</p>
+
+      {SLIDERS.map((s) => (
+        <label key={s.key} className="slider">
+          <span>
+            {s.label}
+            <b>{draft[s.key].toFixed(2)}</b>
+          </span>
+          <input
+            type="range"
+            min={s.min}
+            max={s.max}
+            step={s.step}
+            value={draft[s.key]}
+            onChange={(e) =>
+              onUpdateDraft(photo.id, { [s.key]: parseFloat(e.target.value) })
+            }
+          />
+        </label>
+      ))}
+
+      <div className="card-foot">
+        <label className="field">
+          Quantity
+          <input
+            type="number"
+            min={1}
+            max={MAX_QTY}
+            value={draft.qty}
+            onChange={(e) =>
+              onUpdateDraft(
+                photo.id,
+                { qty: clamp(parseInt(e.target.value, 10) || 1, 1, MAX_QTY) },
+                true
+              )
+            }
+          />
+        </label>
+        <button type="button" className="btn light" onClick={() => onReset(photo.id)}>
+          Reset
+        </button>
       </div>
-      <div dangerouslySetInnerHTML={{ __html: TOOL_HTML }} />
+    </div>
+  );
+}
+
+export default function PhotoToolApp() {
+  const [photos, setPhotos] = useState([]);
+  const [sizeVal, setSizeVal] = useState("33x43");
+  const [customW, setCustomW] = useState(35);
+  const [customH, setCustomH] = useState(45);
+  const [paper, setPaper] = useState("a4");
+  const [border, setBorder] = useState(true);
+  const [isFull, setIsFull] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const loadIdRef = useRef(0);
+  const printAreaRef = useRef(null);
+  const workCanvasRef = useRef(null);
+
+  const photoSize = useMemo(() => {
+    if (sizeVal === "custom") {
+      return {
+        w: clamp(parseFloat(customW) || 35, 10, 150),
+        h: clamp(parseFloat(customH) || 45, 10, 150),
+        gap: DEFAULT_GAP,
+      };
+    }
+    const [w, h] = sizeVal.split("x").map(Number);
+    const preset = PHOTO_SIZES.find((s) => s.value === sizeVal);
+    return { w, h, gap: preset?.gap || DEFAULT_GAP };
+  }, [sizeVal, customW, customH]);
+
+  const grid = useMemo(() => {
+    const p = PAPERS[paper];
+    const portrait = gridFor(p.w, p.h, p.margin, photoSize);
+    if (!p.autoRotate) return portrait;
+    const landscape = gridFor(p.h, p.w, p.margin, photoSize);
+    return landscape.count > portrait.count ? landscape : portrait;
+  }, [paper, photoSize]);
+
+  const handleFiles = async (e) => {
+    const all = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!all.length) return;
+
+    const id = ++loadIdRef.current;
+    const results = await Promise.allSettled(all.slice(0, MAX_PHOTOS).map(loadImage));
+    if (id !== loadIdRef.current) return;
+
+    setPhotos((prev) => {
+      prev.forEach((p) => URL.revokeObjectURL(p.img.src));
+      return results
+        .filter((r) => r.status === "fulfilled")
+        .map((r, idx) => ({
+          id: `${Date.now()}-${idx}`,
+          img: r.value,
+          draft: { ...DEFAULTS },
+          applied: { ...DEFAULTS },
+          beforeQty: null,
+        }));
+    });
+
+    const notes = [];
+    if (all.length > MAX_PHOTOS) {
+      notes.push(
+        `You can select only ${MAX_PHOTOS} photos at a time. The first ${MAX_PHOTOS} were used.`
+      );
+    }
+    const failed = results
+      .filter((r) => r.status === "rejected")
+      .map((r) => r.reason.message);
+    if (failed.length) {
+      notes.push(`Could not open: ${failed.join(", ")}. Please use a JPG or PNG photo.`);
+    }
+    setMessage(notes.join(" "));
+    setIsFull(false);
+  };
+
+  const updateDraft = useCallback((id, patch, endedFull = false) => {
+    if (endedFull) setIsFull(false);
+    setPhotos((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, draft: { ...p.draft, ...patch } } : p))
+    );
+  }, []);
+
+  const resetPhoto = useCallback((id) => {
+    setPhotos((prev) =>
+      prev.map((p) =>
+        p.id === id ? { ...p, draft: { ...DEFAULTS, qty: p.draft.qty } } : p
+      )
+    );
+  }, []);
+
+  const submitChanges = () => {
+    setPhotos((prev) =>
+      prev.map((p) => (isPhotoPending(p) ? { ...p, applied: { ...p.draft } } : p))
+    );
+  };
+
+  const toggleFullPage = () => {
+    const nextFull = !isFull;
+    setIsFull(nextFull);
+    setPhotos((prev) =>
+      prev.map((p, i) => {
+        if (nextFull) {
+          const share =
+            Math.floor(grid.count / prev.length) + (i < grid.count % prev.length ? 1 : 0);
+          const qty = Math.max(1, share);
+          return {
+            ...p,
+            beforeQty: { draft: p.draft.qty, applied: p.applied.qty },
+            draft: { ...p.draft, qty },
+            applied: { ...p.applied, qty },
+          };
+        }
+        const restored = p.beforeQty || { draft: DEFAULTS.qty, applied: DEFAULTS.qty };
+        return {
+          ...p,
+          draft: { ...p.draft, qty: restored.draft },
+          applied: { ...p.applied, qty: restored.applied },
+        };
+      })
+    );
+  };
+
+  const resetAll = () => {
+    if (photos.length && !confirm("Remove all photos and reset everything?")) return;
+    loadIdRef.current += 1;
+    photos.forEach((p) => URL.revokeObjectURL(p.img.src));
+    setPhotos([]);
+    setIsFull(false);
+    setSizeVal("33x43");
+    setCustomW(35);
+    setCustomH(45);
+    setPaper("a4");
+    setBorder(true);
+    setMessage("");
+    window.scrollTo(0, 0);
+  };
+
+  const printSheet = async () => {
+    if (printAreaRef.current) {
+      const imgs = Array.from(printAreaRef.current.querySelectorAll("img"));
+      await Promise.all(imgs.map((img) => img.decode().catch(() => {})));
+    }
+    window.print();
+  };
+
+  const pending = photos.some(isPhotoPending);
+  const ready = photos.length > 0 && grid.count > 0;
+
+  const sheetPages = useMemo(() => {
+    if (!ready) return [];
+    if (!workCanvasRef.current && typeof document !== "undefined") {
+      workCanvasRef.current = document.createElement("canvas");
+    }
+    const workCanvas = workCanvasRef.current;
+    if (!workCanvas) return [];
+
+    const list = photos.flatMap((p) => {
+      drawPhoto(workCanvas, p.img, p.applied, photoSize, border);
+      const url = workCanvas.toDataURL("image/jpeg", 0.95);
+      return Array(p.applied.qty).fill(url);
+    });
+
+    const usedWidth = grid.cols * photoSize.w + (grid.cols - 1) * photoSize.gap;
+    const left = (grid.w - usedWidth) / 2;
+    const usedHeight = grid.rows * photoSize.h + (grid.rows - 1) * photoSize.gap;
+    const top = Math.min(6, (grid.h - usedHeight) / 2);
+
+    const pages = [];
+    for (let i = 0; i < list.length; i += grid.count) {
+      const chunk = list.slice(i, i + grid.count).map((url, n) => ({
+        url,
+        x: left + (n % grid.cols) * (photoSize.w + photoSize.gap),
+        y: top + Math.floor(n / grid.cols) * (photoSize.h + photoSize.gap),
+      }));
+      pages.push(chunk);
+    }
+    return pages;
+  }, [ready, photos, photoSize, border, grid]);
+
+  const totalPhotos = sheetPages.reduce((acc, pg) => acc + pg.length, 0);
+  const summary = !ready
+    ? photos.length
+      ? "This photo size does not fit on the selected paper."
+      : "No photos chosen yet."
+    : `${totalPhotos} photos on ${sheetPages.length} ${
+        sheetPages.length === 1 ? "page" : "pages"
+      } (${grid.count} fit on one page)`;
+
+  return (
+    <div className="photo-tool-root">
+      <style>{`@page { size: ${grid.w}mm ${grid.h}mm; margin: 0; }`}</style>
+
+      <div className="no-print">
+        <Header />
+      </div>
+
+      <div className="photo-tool-main">
+      <div className="bar">
+        <div className="wrap tools">
+          <div>
+            <input
+              type="file"
+              id="file-input"
+              accept="image/*"
+              multiple
+              onChange={handleFiles}
+            />
+            <label className="btn" htmlFor="file-input">
+              Choose Photos (max 3)
+            </label>
+          </div>
+
+          <label className="field">
+            Photo size
+            <select value={sizeVal} onChange={(e) => setSizeVal(e.target.value)}>
+              {PHOTO_SIZES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field custom" hidden={sizeVal !== "custom"}>
+            Width (mm)
+            <input
+              type="number"
+              min={10}
+              max={150}
+              value={customW}
+              onChange={(e) => setCustomW(e.target.value)}
+            />
+          </label>
+
+          <label className="field custom" hidden={sizeVal !== "custom"}>
+            Height (mm)
+            <input
+              type="number"
+              min={10}
+              max={150}
+              value={customH}
+              onChange={(e) => setCustomH(e.target.value)}
+            />
+          </label>
+
+          <label className="field">
+            Paper
+            <select value={paper} onChange={(e) => setPaper(e.target.value)}>
+              <option value="a4">A4</option>
+              <option value="4x6">4 × 6 inch</option>
+              <option value="5x7">5 × 7 inch</option>
+            </select>
+          </label>
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={border}
+              onChange={(e) => setBorder(e.target.checked)}
+            />{" "}
+            Black border
+          </label>
+
+          <div className="actions">
+            <button
+              type="button"
+              className="btn light"
+              disabled={!ready}
+              onClick={toggleFullPage}
+            >
+              {isFull ? "Undo full page" : "Full page"}
+            </button>
+            <button type="button" className="btn light" onClick={resetAll}>
+              Reset all
+            </button>
+            <button
+              type="button"
+              className="btn submit"
+              disabled={!pending}
+              onClick={submitChanges}
+            >
+              Submit
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={!ready || pending}
+              onClick={printSheet}
+            >
+              Print
+            </button>
+          </div>
+        </div>
+        <p className={`wrap${pending ? " pending" : ""}`} id="status" role="status">
+          {pending
+            ? "Changes are not on the print sheet yet. Press Submit to apply them."
+            : summary}
+        </p>
+      </div>
+
+      <main className="wrap">
+        <p id="message" role="alert">
+          {message}
+        </p>
+
+        {photos.length === 0 && (
+          <label id="empty" htmlFor="file-input">
+            <b>Choose photos to start</b>
+            You can select up to 3 photos at a time (JPG or PNG)
+          </label>
+        )}
+
+        <div id="photo-row">
+          {photos.map((photo) => (
+            <PhotoCard
+              key={photo.id}
+              photo={photo}
+              size={photoSize}
+              border={border}
+              onUpdateDraft={updateDraft}
+              onReset={resetPhoto}
+            />
+          ))}
+        </div>
+
+        <h2 id="sheet-title" hidden={!ready}>
+          Print sheet
+        </h2>
+
+        <div id="print-area" ref={printAreaRef}>
+          {sheetPages.map((pg, pageIdx) => (
+            <div
+              key={pageIdx}
+              className="page"
+              style={{ "--w": grid.w, "--h": grid.h }}
+            >
+              {pg.map((item, imgIdx) => (
+                <img
+                  key={imgIdx}
+                  src={item.url}
+                  alt=""
+                  style={{
+                    "--x": item.x,
+                    "--y": item.y,
+                    "--pw": photoSize.w,
+                    "--ph": photoSize.h,
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </main>
+      </div>
+
+      <div className="no-print">
+        <Footer />
+      </div>
     </div>
   );
 }

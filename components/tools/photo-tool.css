@@ -1,0 +1,189 @@
+.photo-tool-main {
+
+
+    & {
+      --navy: #14284b;
+      --blue: #1d5fd1;
+      --blue-dark: #174ca8;
+      --amber: #ffb22e;
+      --ink: #1b2536;
+      --muted: #56627a;
+      --line: #d3dae6;
+      --ground: #eaeef5;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    & {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--ground);
+    }
+
+    .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+    /* ---------- Toolbar: stays in place while the page scrolls ---------- */
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 3px 10px rgba(20, 40, 75, 0.12);
+    }
+    .tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-top: 12px; }
+    .actions { display: flex; gap: 8px; margin-left: auto; }
+    #fill-btn { min-width: 142px; } /* same width for both labels */
+    #status { padding-top: 7px; padding-bottom: 9px; font-size: 14px; color: var(--muted); }
+    #status.pending { color: #8a4b00; font-weight: 600; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+    .check { display: flex; align-items: center; gap: 6px; font-size: 14px; height: 40px; }
+
+    select, input[type="number"] {
+      height: 40px;
+      padding: 0 8px;
+      font: inherit;
+      font-size: 15px;
+      color: var(--ink);
+      border: 1px solid #98a5ba;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .bar input[type="number"] { width: 76px; }
+    input[type="range"], input[type="checkbox"] { accent-color: var(--blue); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 16px;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #fff;
+      background: var(--blue);
+      border: 1px solid var(--blue);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--blue-dark); }
+    .btn.light { color: var(--blue-dark); background: #fff; border-color: #98a5ba; }
+    .btn.light:hover { background: #edf3fd; }
+    .btn.submit { color: #2b1a00; background: var(--amber); border-color: #dd9209; }
+    .btn.submit:hover { background: #ffa40a; }
+    .btn:disabled { color: #66728a; background: #e6eaf1; border-color: #cfd6e2; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+    #file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #file-input:focus-visible + .btn { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+    /* ---------- Content ---------- */
+    main { flex: 1; padding-top: 22px !important; padding-bottom: 36px !important; }
+    h2 { margin: 28px 0 12px; font-size: 19px; }
+
+    #message { margin-bottom: 14px; color: #b00020; font-weight: 600; }
+    #message:empty { display: none; }
+
+    #empty {
+      display: block;
+      padding: 64px 20px;
+      text-align: center;
+      font-size: 16px;
+      color: var(--muted);
+      background: #fff;
+      border: 2px dashed #a9b6cb;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #empty b { display: block; margin-bottom: 6px; font-size: 20px; color: var(--ink); }
+    #empty:hover { border-color: var(--blue); }
+
+    #photo-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+
+    .card {
+      width: 270px;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .card.pending { border-color: #dd9209; box-shadow: 0 0 0 2px var(--amber); }
+    .card canvas {
+      display: block;
+      max-width: 100%;
+      height: 220px;
+      margin: 0 auto 6px;
+      border: 1px solid #c5ced8;
+      cursor: grab;
+      touch-action: none;
+    }
+    .card canvas:active { cursor: grabbing; }
+    .hint { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+
+    .slider { display: block; font-size: 14px; margin-bottom: 8px; }
+    .slider span { display: flex; justify-content: space-between; }
+    .slider b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .slider input { width: 100%; }
+
+    .card-foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 12px; }
+    .card-foot input { width: 84px; }
+
+    #print-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+
+    /* --u is the length of 1 mm: small on screen, exact on paper */
+    .page {
+      --u: 1.9px;
+      position: relative;
+      flex: none;
+      overflow: hidden;
+      width: calc(var(--w) * var(--u));
+      height: calc(var(--h) * var(--u));
+      background: #fff;
+      box-shadow: 0 1px 6px rgba(20, 40, 75, 0.35);
+    }
+    .page img {
+      position: absolute;
+      left: calc(var(--x) * var(--u));
+      top: calc(var(--y) * var(--u));
+      width: calc(var(--pw) * var(--u));
+      height: calc(var(--ph) * var(--u));
+    }
+
+    /* ---------- Footer ---------- */
+    footer { background: var(--navy); color: #c6d3ea; font-size: 14px; text-align: center; }
+    footer .wrap { padding-top: 16px; padding-bottom: 16px; }
+    footer b { color: #fff; font-weight: 600; }
+
+    /* On small screens a fixed toolbar would cover the photos */
+    @media (max-width: 700px), (max-height: 480px) {
+      .bar { position: static; }
+      .actions { margin-left: 0; }
+      h1 { font-size: 27px; }
+    }
+
+    @media print {
+      & { display: block; min-height: 0; background: #fff; }
+      header, footer, .bar, h2, #message, #empty, #photo-row { display: none !important; }
+      main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+      #print-area { display: block; }
+      .page {
+        --u: 1mm;
+        /* slightly short, so rounding never creates a blank page */
+        height: calc(var(--h) * 1mm - 1mm);
+        box-shadow: none;
+        break-after: page;
+      }
+      .page:last-child { break-after: auto; }
+    }
+  
+@media print { .no-print { display: none !important; } }
+
+}
+
